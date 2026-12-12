@@ -21,6 +21,8 @@ async function atualizarStatusSeVencido(client, conta) {
   return conta;
 }
 
+const PRAZO_CONTA_SEM_PIN = new Date('2026-12-19T00:00:00-03:00');
+
 // Login por token: e a rota que roda toda vez que o app abre.
 // Sem senha - so confere se o token salvo no aparelho ainda e valido.
 router.post('/login', async (req, res) => {
@@ -91,6 +93,13 @@ router.post('/recuperar', async (req, res) => {
     }
 
     const membro = membroResult.rows[0];
+
+    // Conta SEM PIN: so o telefone nao basta (qualquer um que saiba o numero
+    // entraria). Ate o prazo abaixo ainda deixa entrar, pra dar tempo de todo
+    // mundo criar o PIN (o app avisa); depois disso exige o PIN.
+    if (!membro.pin_hash && new Date() >= PRAZO_CONTA_SEM_PIN) {
+      return res.status(403).json({ erro: 'Sua conta ainda não tem PIN, e por segurança não dá pra entrar só com o telefone. Fale com o suporte do Meu Bolso pra liberar seu acesso.' });
+    }
 
     // Quem criou PIN no cadastro precisa dele pra entrar num celular novo.
     // 5 erros seguidos bloqueiam por 15 minutos.

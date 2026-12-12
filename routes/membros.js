@@ -68,16 +68,19 @@ router.post('/membros', autenticar, apenasDono, async (req, res) => {
       });
     }
 
-    const novoToken = gerarToken();
+    // O token de acesso real so e criado quando a pessoa ABRE o convite
+    // (uso unico, vale 7 dias) - ele nunca fica no link.
+    const tokenReservado = gerarToken();
+    const codigoConvite = gerarToken();
 
     const result = await pool.query(
-      `INSERT INTO membros (conta_id, nome, telefone, token_acesso, papel, visao_completa)
-       VALUES ($1, $2, $3, $4, 'membro', $5)
+      `INSERT INTO membros (conta_id, nome, telefone, token_acesso, papel, visao_completa, convite_codigo, convite_expira)
+       VALUES ($1, $2, $3, $4, 'membro', $5, $6, NOW() + INTERVAL '7 days')
        RETURNING id, nome, telefone, papel, visao_completa`,
-      [req.conta.id, nome.trim(), telefoneLimpo, novoToken, visao_completa !== false]
+      [req.conta.id, nome.trim(), telefoneLimpo, tokenReservado, visao_completa !== false, codigoConvite]
     );
 
-    res.status(201).json({ membro: result.rows[0], token: novoToken });
+    res.status(201).json({ membro: result.rows[0], convite: codigoConvite });
   } catch (err) {
     if (err.code === '23505') {
       return res.status(400).json({ erro: 'Esse telefone ja esta cadastrado nessa conta.' });
@@ -214,6 +217,29 @@ router.post('/membros/sair-conta-compartilhada', autenticar, async (req, res) =>
     res.status(500).json({ erro: 'Erro ao processar. Tente novamente.' });
   } finally {
     client.release();
+  }
+});
+
+// A pessoa convidada abre o link: troca o codigo (uso unico) pelo token de
+// acesso dela. Depois disso o codigo deixa de valer.
+router.post('/convite/aceitar', async (req, res) => {
+  const codigo = String((req.body && req.body.codigo) || '');
+  if (!codigo) return res.status(400).json({ erro: 'Convite invalido.' });
+  try {
+    const novoToken = gerarToken();
+    const r = await pool.query(
+      `UPDATE membros SET token_acesso = $1, convite_codigo = NULL, convite_expira = NULL
+       WHERE convite_codigo = $2 AND convite_expira > NOW()
+       RETURNING id`,
+      [novoToken, codigo]
+    );
+    if (r.rows.length === 0) {
+      return res.status(404).json({ erro: 'Convite invalido ou ja usado. Peca um novo link.' });
+    }
+    res.json({ token: novoToken });
+  } catch (err) {
+    console.error('Erro ao aceitar convite:', err);
+    res.status(500).json({ erro: 'Erro ao abrir o convite.' });
   }
 });
 

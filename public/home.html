@@ -681,6 +681,15 @@ async function carregarSaudacao() {
         window.location.href = '/cobranca.html';
         return;
       }
+      if (!data.membro.tem_pin && !document.getElementById('avisoPin')) {
+        const av = document.createElement('a');
+        av.id = 'avisoPin';
+        av.href = '/configuracoes.html';
+        av.style.cssText = 'display:block;margin:10px 16px;padding:12px 14px;border-radius:12px;background:#fff3cd;color:#664d03;font-size:13px;font-weight:600;text-decoration:none;line-height:1.35';
+        av.innerHTML = '🔒 Crie seu PIN de segurança (leva 10 segundos). Até 18/12 você ainda consegue entrar em outro celular só com o telefone; depois, só com o PIN. <u>Toque aqui</u>';
+        const g = document.getElementById('greetNome');
+        g.parentNode.insertBefore(av, g.nextSibling);
+      }
       document.getElementById('greetNome').innerHTML =
         `Oi, ${data.membro.nome.split(' ')[0]}<span>${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })}</span>`;
     } else {

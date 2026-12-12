@@ -37,6 +37,7 @@ app.use('/api', limitar({ janelaMs: 60 * 1000, maximo: 300 }));
 app.use('/api/login', limitar({ janelaMs: 60 * 1000, maximo: 60 }));
 app.use('/api/recuperar', limitar({ janelaMs: 15 * 60 * 1000, maximo: 15, mensagem: 'Muitas tentativas. Espere 15 minutos e tente de novo.' }));
 app.use('/api/cadastro', limitar({ janelaMs: 60 * 60 * 1000, maximo: 10, mensagem: 'Muitos cadastros desse aparelho. Tente de novo mais tarde.' }));
+app.use('/api/convite', limitar({ janelaMs: 15 * 60 * 1000, maximo: 20, mensagem: 'Muitas tentativas. Espere um pouco.' }));
 app.use('/api/master/login', limitar({ janelaMs: 15 * 60 * 1000, maximo: 10, mensagem: 'Muitas tentativas. Espere 15 minutos.' }));
 
 app.use('/api', cadastroRoutes);

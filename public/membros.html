@@ -430,7 +430,7 @@ async function adicionarMembro() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.erro || 'Erro ao adicionar.');
 
-    linkGerado = `${window.location.origin}/entrar.html?token=${data.token}`;
+    linkGerado = `${window.location.origin}/entrar.html?convite=${data.convite}`;
     document.getElementById('linkCard').classList.add('visivel');
     document.getElementById('novoNome').value = '';
     document.getElementById('novoTelefone').value = '';

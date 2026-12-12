@@ -181,6 +181,8 @@ async function initDb() {
     await client.query(`ALTER TABLE membros ADD COLUMN IF NOT EXISTS pin_hash VARCHAR(120);`);
     await client.query(`ALTER TABLE membros ADD COLUMN IF NOT EXISTS pin_tentativas INTEGER NOT NULL DEFAULT 0;`);
     await client.query(`ALTER TABLE membros ADD COLUMN IF NOT EXISTS pin_bloqueado_ate TIMESTAMP;`);
+    await client.query(`ALTER TABLE membros ADD COLUMN IF NOT EXISTS convite_codigo VARCHAR(80);`);
+    await client.query(`ALTER TABLE membros ADD COLUMN IF NOT EXISTS convite_expira TIMESTAMP;`);
 
     // Valores das faturas que ja existiam antes da pessoa comecar a usar o
     // app (parcelas antigas no cartao). Uma linha por cartao + mes da fatura;

@@ -73,7 +73,10 @@ body{
 
 <script>
 const params = new URLSearchParams(window.location.search);
-const token = params.get('token');
+const conviteCodigo = params.get('convite');
+const tokenAntigo = params.get('token'); // links antigos, ja enviados
+// tira o codigo/token da barra de enderecos (nao fica no historico)
+try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
 
 function ehIOS() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
@@ -86,14 +89,14 @@ function continuarParaHome() {
   window.location.href = '/home.html';
 }
 
-if (!token) {
+function linkInvalido(msg) {
   document.getElementById('spinner').style.display = 'none';
-  document.getElementById('mensagem').innerHTML = '<span class="erro">Link inválido.</span><br>Peça pra quem te convidou mandar o link de novo.';
-} else {
+  document.getElementById('mensagem').innerHTML = '<span class="erro">' + msg + '</span><br>Peça pra quem te convidou mandar o link de novo.';
+}
+
+function seguir(token) {
   localStorage.setItem('meubolso_token', token);
-
   const jaViuTutorial = localStorage.getItem('meubolso_tutorial_visto');
-
   if (ehIOS() && !jaEhAppInstalado() && !jaViuTutorial) {
     localStorage.setItem('meubolso_tutorial_visto', '1');
     document.getElementById('spinner').style.display = 'none';
@@ -103,6 +106,21 @@ if (!token) {
   } else {
     setTimeout(continuarParaHome, 600);
   }
+}
+
+if (conviteCodigo) {
+  fetch('/api/convite/aceitar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codigo: conviteCodigo })
+  }).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+    if (ok && d.token) seguir(d.token);
+    else linkInvalido('Convite inválido ou já usado.');
+  }).catch(() => linkInvalido('Sem conexão. Abra o link de novo.'));
+} else if (tokenAntigo) {
+  seguir(tokenAntigo);
+} else {
+  linkInvalido('Link inválido.');
 }
 </script>
 </body>
