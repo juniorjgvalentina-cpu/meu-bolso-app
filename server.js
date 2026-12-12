@@ -7,6 +7,7 @@ const cron = require('node-cron');
 const initDb = require('./initDb');
 const pool = require('./db');
 const { sincronizarFaturasDeCartao } = require('./utils/sincronizarFaturas');
+const { cabecalhosSeguranca, limitar } = require('./utils/seguranca');
 
 const cadastroRoutes = require('./routes/cadastro');
 const loginRoutes = require('./routes/login');
@@ -25,8 +26,18 @@ const masterRoutes = require('./routes/master');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Railway: pega o IP real de quem acessa
+app.use(cabecalhosSeguranca);
+app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Freio contra tentativa em massa (por IP). Limites folgados pra uso normal.
+app.use('/api', limitar({ janelaMs: 60 * 1000, maximo: 300 }));
+app.use('/api/login', limitar({ janelaMs: 60 * 1000, maximo: 60 }));
+app.use('/api/recuperar', limitar({ janelaMs: 15 * 60 * 1000, maximo: 15, mensagem: 'Muitas tentativas. Espere 15 minutos e tente de novo.' }));
+app.use('/api/cadastro', limitar({ janelaMs: 60 * 60 * 1000, maximo: 10, mensagem: 'Muitos cadastros desse aparelho. Tente de novo mais tarde.' }));
+app.use('/api/master/login', limitar({ janelaMs: 15 * 60 * 1000, maximo: 10, mensagem: 'Muitas tentativas. Espere 15 minutos.' }));
 
 app.use('/api', cadastroRoutes);
 app.use('/api', loginRoutes);

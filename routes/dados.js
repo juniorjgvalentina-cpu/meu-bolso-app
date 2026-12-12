@@ -1,21 +1,30 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const autenticar = require('../middleware/autenticar');
+const { criarTicket, usarTicket } = require('../utils/seguranca');
 
-// Autenticacao que aceita tanto o cabecalho x-token (usado por fetch) quanto
-// o token na propria URL (necessario pra link de download direto, que e o
-// jeito mais confiavel de baixar arquivo no Safari do iPhone).
+// Download direto (link) nao consegue mandar cabecalho, entao o app pede um
+// ticket de uso unico (vale 60s) e usa ele na URL - o token de acesso nunca
+// fica na URL.
+router.post('/dados/ticket', autenticar, (req, res) => {
+  res.json({ ticket: criarTicket({ membro_id: req.membro.id }) });
+});
+
 async function autenticarFlexivel(req, res, next) {
-  const token = req.headers['x-token'] || req.query.token;
-  if (!token) {
-    return res.status(401).json({ erro: 'Token nao fornecido.' });
+  const dadosTicket = req.query.ticket ? usarTicket(String(req.query.ticket)) : null;
+  const token = req.headers['x-token'];
+  if (!dadosTicket && !token) {
+    return res.status(401).json({ erro: 'Link expirado. Volte e toque em baixar de novo.' });
   }
   try {
-    const result = await pool.query(
-      `SELECT m.id AS membro_id, m.nome, m.papel, m.visao_completa, m.conta_id
-       FROM membros m WHERE m.token_acesso = $1`,
-      [token]
-    );
+    const result = dadosTicket
+      ? await pool.query(
+          `SELECT m.id AS membro_id, m.nome, m.papel, m.visao_completa, m.conta_id
+           FROM membros m WHERE m.id = $1`, [dadosTicket.membro_id])
+      : await pool.query(
+          `SELECT m.id AS membro_id, m.nome, m.papel, m.visao_completa, m.conta_id
+           FROM membros m WHERE m.token_acesso = $1`, [token]);
     if (result.rows.length === 0) {
       return res.status(401).json({ erro: 'Token invalido.' });
     }

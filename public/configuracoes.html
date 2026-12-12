@@ -761,10 +761,16 @@ async function indicarApp() {
   }
 }
 
-function baixarDados() {
+async function baixarDados() {
   mostrarToast('Preparando arquivo...');
-  const url = `${API}/dados/exportar?token=${encodeURIComponent(token)}`;
-  window.location.href = url;
+  try {
+    const res = await fetch(`${API}/dados/ticket`, { method: 'POST', headers: { 'x-token': token } });
+    const data = await res.json();
+    if (!res.ok || !data.ticket) { mostrarErro(data.erro || 'Não foi possível preparar o arquivo.'); return; }
+    window.location.href = `${API}/dados/exportar?ticket=${encodeURIComponent(data.ticket)}`;
+  } catch (e) {
+    mostrarErro('Sem conexão. Tente de novo.');
+  }
 }
 
 function solicitarSairContaCompartilhada() {

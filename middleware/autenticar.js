@@ -3,7 +3,7 @@ const pool = require('../db');
 // Confere o token enviado (no header ou no corpo da requisicao) e anexa
 // os dados do membro e da conta na requisicao, pra rotas protegidas usarem.
 async function autenticar(req, res, next) {
-  const token = req.headers['x-token'] || req.body.token || req.query.token;
+  const token = req.headers['x-token'];
 
   if (!token) {
     return res.status(401).json({ erro: 'Token nao informado.' });
@@ -36,7 +36,7 @@ async function autenticar(req, res, next) {
     // Mesmo com a assinatura vencida, a pessoa PRECISA conseguir escolher
     // o plano e gerar o Pix pra conseguir pagar e voltar a usar o app -
     // essas rotas ficam de fora do bloqueio.
-    const ROTAS_PERMITIDAS_VENCIDO = ['/planos', '/cobranca/gerar', '/cobranca/status'];
+    const ROTAS_PERMITIDAS_VENCIDO = ['/planos', '/cobranca/gerar', '/cobranca/status', '/dados/ticket'];
 
     if (
       conta.status_assinatura === 'vencido' &&
